@@ -181,13 +181,30 @@ export async function angleStory(storyId: number, vertical: VerticalConfig) {
 }
 
 export async function runPipeline(vertical: VerticalConfig) {
-  // CLASSIFY
+  // Per-cycle caps. Without these, the pipeline tries to LLM-process every
+  // unscored story in one invocation, which on free-tier Gemini (4 RPM)
+  // blows past Vercel's 300s function budget. Backlog drains across cron
+  // runs, newest first.
+  const classifyCap = vertical.pipelineLimits?.classifyPerCycle ?? 25;
+  const scoreCap = vertical.pipelineLimits?.scorePerCycle ?? 15;
+
+  // CLASSIFY — newest first, capped
   const toClassify = await db
     .select({ id: stories.id, headline: stories.headline })
     .from(stories)
-    .where(and(eq(stories.vertical, vertical.id), isNull(stories.classifyVersion)));
+    .where(and(eq(stories.vertical, vertical.id), isNull(stories.classifyVersion)))
+    .orderBy(desc(stories.publishedAt), desc(stories.id))
+    .limit(classifyCap);
 
-  console.log(`\n[pipeline] classifying ${toClassify.length} stories`);
+  // Tell ops how big the backlog is so we know if caps need raising.
+  const totalUnclassified = (
+    await db
+      .select({ c: sql<number>`count(*)` })
+      .from(stories)
+      .where(and(eq(stories.vertical, vertical.id), isNull(stories.classifyVersion)))
+  )[0]?.c ?? 0;
+
+  console.log(`\n[pipeline] classifying ${toClassify.length} stories (cap=${classifyCap}, backlog=${totalUnclassified})`);
   let classifyOk = 0;
   let classifyFail = 0;
   for (let i = 0; i < toClassify.length; i++) {
@@ -199,7 +216,7 @@ export async function runPipeline(vertical: VerticalConfig) {
   }
   console.log(`  classify: ${classifyOk} ok, ${classifyFail} failed`);
 
-  // SCORE
+  // SCORE — newest first, capped
   const toScore = await db
     .select({ id: stories.id, headline: stories.headline })
     .from(stories)
@@ -209,9 +226,11 @@ export async function runPipeline(vertical: VerticalConfig) {
         isNull(stories.scoreVersion),
         sql`${stories.category} IS NOT NULL`,
       ),
-    );
+    )
+    .orderBy(desc(stories.publishedAt), desc(stories.id))
+    .limit(scoreCap);
 
-  console.log(`\n[pipeline] scoring ${toScore.length} stories`);
+  console.log(`\n[pipeline] scoring ${toScore.length} stories (cap=${scoreCap})`);
   let scoreOk = 0;
   for (let i = 0; i < toScore.length; i++) {
     const s = toScore[i];

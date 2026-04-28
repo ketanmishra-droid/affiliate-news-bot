@@ -100,6 +100,15 @@ export type VerticalConfig = {
     n: number;
     fallbackToManual: boolean;
   };
+  // Per-cycle caps on classify + score. Without these, the pipeline tries
+  // to LLM-process every unscored story in one invocation, which on a
+  // free-tier Gemini key (4 RPM) takes way longer than Vercel's 300s
+  // function budget. Backlog drains across daily cron runs.
+  // Defaults applied if missing: classify=25, score=15.
+  pipelineLimits?: {
+    classifyPerCycle?: number;
+    scorePerCycle?: number;
+  };
 
   // Prompt versioning — every LLM output stamps these
   promptVersion: {

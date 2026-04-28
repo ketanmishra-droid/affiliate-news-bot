@@ -237,5 +237,9 @@ export const ccDebtResolution: VerticalConfig = {
 
   ingestCadenceMinutes: 120,
   angleGenStrategy: { mode: 'top-n-per-cycle', n: 5, fallbackToManual: true },
+  // Caps to keep one cron invocation under Vercel's 300s function budget.
+  // With Claude (50 RPM default), these are easy. With free-tier Gemini
+  // (4 RPM), even these caps are tight — flip the providers to Claude in env.
+  pipelineLimits: { classifyPerCycle: 30, scorePerCycle: 20 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };
