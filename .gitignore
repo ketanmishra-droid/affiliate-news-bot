@@ -7,3 +7,7 @@ node_modules/
 .vercel
 .DS_Store
 drizzle/meta/
+
+# Local-only ops scripts (contain CRON_SECRET, deployment URLs, etc).
+# Don't commit — keeps secrets out of GitHub.
+scripts/trigger-cron.sh
