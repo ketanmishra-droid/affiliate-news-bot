@@ -236,10 +236,11 @@ export const ccDebtResolution: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 5, fallbackToManual: true },
-  // Caps to keep one cron invocation under Vercel's 300s function budget.
-  // With Claude (50 RPM default), these are easy. With free-tier Gemini
-  // (4 RPM), even these caps are tight — flip the providers to Claude in env.
-  pipelineLimits: { classifyPerCycle: 30, scorePerCycle: 20 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
+  // Caps tuned for ~8 invocations/day (every 3h via GitHub Actions cron),
+  // both verticals processed per invocation. ~56 LLM calls per cycle keeps
+  // wall time around 90-120s, well under Vercel Hobby's 300s budget.
+  // Backlog drains across cycles via newest-first ordering.
+  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };

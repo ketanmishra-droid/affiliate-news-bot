@@ -1,8 +1,10 @@
 import type { VerticalConfig } from '@/lib/types';
 import { ccDebtResolution } from '@/config/verticals/cc-debt-resolution';
+import { personalLoans } from '@/config/verticals/personal-loans';
 
 export const verticals: Record<string, VerticalConfig> = {
   [ccDebtResolution.id]: ccDebtResolution,
+  [personalLoans.id]: personalLoans,
 };
 
 export function getActiveVertical(): VerticalConfig {
