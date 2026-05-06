@@ -1,0 +1,56 @@
+name: news-intel cron
+
+# Triggers /api/cron on the deployed Vercel app.
+# - Auto: every 3 hours UTC (best-effort; GitHub may delay 5-15 min under load)
+# - Manual: "Run workflow" button on the Actions tab
+#
+# Required repo configuration:
+#   Settings → Secrets and variables → Actions
+#     - Secret  CRON_SECRET    (must match Vercel env CRON_SECRET)
+#     - Variable CRON_ENDPOINT (e.g. https://<your-domain>/api/cron)
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Hit /api/cron
+        env:
+          ENDPOINT: ${{ vars.CRON_ENDPOINT }}
+          # SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ENDPOINT:-}" ]; then
+            echo "::error::CRON_ENDPOINT repo variable not set"
+            exit 1
+          fi
+          if [ -z "${SECRET:-}" ]; then
+            echo "::error::CRON_SECRET repo secret not set"
+            exit 1
+          fi
+
+          echo "POST $ENDPOINT"
+          # --max-time 330 allows the call to complete inside Vercel's 300s
+          # function budget plus connection overhead. Workflow timeout-minutes
+          # above gives the curl a hard ceiling.
+          response_file=$(mktemp)
+          status=$(curl -sS -o "$response_file" -w "%{http_code}" \
+            --max-time 330 \
+            -H "Authorization: Bearer $SECRET" \
+            "$ENDPOINT" || true)
+
+          echo "HTTP $status"
+          echo "--- response ---"
+          cat "$response_file"
+          echo
+          echo "----------------"
+
+          if [ "$status" != "200" ]; then
+            echo "::error::cron call failed with HTTP $status"
+            exit 1
+          fi
