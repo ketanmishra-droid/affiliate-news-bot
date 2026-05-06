@@ -1,10 +1,15 @@
 import { fetchStoriesForVertical } from '@/lib/dashboard-data';
 import { DashboardTable } from '@/components/DashboardTable';
 import { VerticalSwitcher } from '@/components/VerticalSwitcher';
+import { CronTriggerButton } from '@/components/CronTriggerButton';
 import { availableProviders } from '@/lib/env';
 import { verticals } from '@/config';
 
 export const dynamic = 'force-dynamic';
+// Server actions invoked from this page (triggerCron) inherit this budget.
+// 300s = Vercel Hobby max; matches the cron route's ceiling so a manual
+// button click can run the full both-verticals pipeline.
+export const maxDuration = 300;
 
 const DEFAULT_VERTICAL_ID = 'cc-debt-resolution';
 
@@ -49,12 +54,15 @@ export default async function Home({
             {vertical.sources.length} sources · cadence {vertical.ingestCadenceMinutes}m · prompts cls/{vertical.promptVersion.classify} sc/{vertical.promptVersion.score} ang/{vertical.promptVersion.angle}
           </div>
         </div>
-        <div className="text-xs text-right text-muted-foreground">
-          LLM: {providers.gemini ? '✓ Gemini' : '✗ Gemini'} · {providers.claude ? '✓ Claude' : '✗ Claude'}
-          <br />
-          {!providers.gemini && !providers.claude && (
-            <span className="text-orange-600">Set GEMINI_API_KEY in .env to enable scoring</span>
-          )}
+        <div className="flex items-start gap-4">
+          <div className="text-xs text-right text-muted-foreground">
+            LLM: {providers.gemini ? '✓ Gemini' : '✗ Gemini'} · {providers.claude ? '✓ Claude' : '✗ Claude'}
+            <br />
+            {!providers.gemini && !providers.claude && (
+              <span className="text-orange-600">Set GEMINI_API_KEY in .env to enable scoring</span>
+            )}
+          </div>
+          <CronTriggerButton />
         </div>
       </header>
       <DashboardTable rows={rows} vertical={verticalView} />
