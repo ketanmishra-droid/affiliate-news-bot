@@ -81,7 +81,7 @@ function ScriptModal({ row, onClose, vertical }: { row: StoryRow; onClose: () =>
           <button
             className="text-xs px-3 py-1.5 bg-primary text-primary-foreground rounded"
             onClick={async () => {
-              await fetch(`/api/regenerate?id=${row.id}`, { method: 'POST' });
+              await fetch(`/api/regenerate?id=${row.id}&vertical=${row.vertical}`, { method: 'POST' });
               onClose();
               location.reload();
             }}

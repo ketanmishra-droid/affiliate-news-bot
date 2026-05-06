@@ -1,11 +1,24 @@
-import { fetchStoriesForActiveVertical } from '@/lib/dashboard-data';
+import { fetchStoriesForVertical } from '@/lib/dashboard-data';
 import { DashboardTable } from '@/components/DashboardTable';
+import { VerticalSwitcher } from '@/components/VerticalSwitcher';
 import { availableProviders } from '@/lib/env';
+import { verticals } from '@/config';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
-  const { rows, vertical } = await fetchStoriesForActiveVertical();
+const DEFAULT_VERTICAL_ID = 'cc-debt-resolution';
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ vertical?: string }>;
+}) {
+  const params = await searchParams;
+  const requested = params.vertical;
+  const verticalId =
+    requested && requested in verticals ? requested : DEFAULT_VERTICAL_ID;
+
+  const { rows, vertical } = await fetchStoriesForVertical(verticalId);
   const providers = availableProviders();
 
   // Plain-object view config — strips RegExp and other non-serializable fields
@@ -22,11 +35,16 @@ export default async function Home() {
     ingestCadenceMinutes: vertical.ingestCadenceMinutes,
   };
 
+  const verticalOptions = Object.values(verticals).map((v) => ({ id: v.id, name: v.name }));
+
   return (
     <main className="container mx-auto py-6 px-4">
       <header className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">📰 News Intel — {vertical.name}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-bold tracking-tight">📰 News Intel —</h1>
+            <VerticalSwitcher current={vertical.id} options={verticalOptions} />
+          </div>
           <div className="text-xs text-muted-foreground mt-1">
             {vertical.sources.length} sources · cadence {vertical.ingestCadenceMinutes}m · prompts cls/{vertical.promptVersion.classify} sc/{vertical.promptVersion.score} ang/{vertical.promptVersion.angle}
           </div>

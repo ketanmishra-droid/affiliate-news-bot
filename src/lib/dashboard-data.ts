@@ -1,14 +1,14 @@
 import { db } from '@/lib/db';
 import { stories } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
-import { getActiveVertical } from '@/config';
-import type { StoryRow } from '@/lib/types';
+import { getVertical } from '@/config';
+import type { StoryRow, VerticalConfig } from '@/lib/types';
 
-export async function fetchStoriesForActiveVertical(): Promise<{
+export async function fetchStoriesForVertical(verticalId: string): Promise<{
   rows: StoryRow[];
-  vertical: ReturnType<typeof getActiveVertical>;
+  vertical: VerticalConfig;
 }> {
-  const vertical = getActiveVertical();
+  const vertical = getVertical(verticalId);
   const rows = await db
     .select()
     .from(stories)
