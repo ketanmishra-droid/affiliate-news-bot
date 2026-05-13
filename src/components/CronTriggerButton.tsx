@@ -10,6 +10,15 @@ function shortId(id: string): string {
   return id.split('-')[0];
 }
 
+// After a Vercel redeploy, the in-browser page still holds the OLD server
+// action ID — the new server doesn't recognize it. Next surfaces this as
+// "Server Action <hash> was not found on the server." Recovery is a page
+// reload; we trigger it automatically so the user isn't stuck on a cryptic
+// error.
+function isStaleServerAction(msg: string): boolean {
+  return /Server Action .+ was not found on the server/i.test(msg);
+}
+
 export function CronTriggerButton() {
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<TriggerCronSummary | null>(null);
@@ -28,7 +37,13 @@ export function CronTriggerButton() {
               setResult(r);
               router.refresh();
             } catch (e) {
-              setErrored((e as Error).message || 'failed');
+              const msg = (e as Error).message || 'failed';
+              if (isStaleServerAction(msg)) {
+                setErrored('Page out of date — refreshing…');
+                setTimeout(() => location.reload(), 600);
+                return;
+              }
+              setErrored(msg);
             }
           })
         }
