@@ -236,11 +236,15 @@ export const ccDebtResolution: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
-  // Caps tuned for ~8 invocations/day (every 3h via GitHub Actions cron),
-  // both verticals processed per invocation. ~56 LLM calls per cycle keeps
-  // wall time around 90-120s, well under Vercel Hobby's 300s budget.
-  // Backlog drains across cycles via newest-first ordering.
-  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 1, fallbackToManual: true },
+  // Caps sized for free-tier Gemini's hard rate limits (4 RPM flash, 2 RPM
+  // pro) on a Vercel Hobby 300s function budget. Both verticals processed
+  // per invocation. Math: 2×3 classify + 2×2 score = 10 flash calls @ 4 RPM
+  // = ~2.5 min; 2×1 angle = 2 pro calls @ 2 RPM = ~1 min; total ~3.5-4 min
+  // with per-call latency, safely under 300s.
+  // Backlog drains across cycles via newest-first ordering. Raise these
+  // caps after upgrading Gemini to paid tier (1000 RPM) or switching score/
+  // angle back to Claude.
+  pipelineLimits: { classifyPerCycle: 3, scorePerCycle: 2 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };

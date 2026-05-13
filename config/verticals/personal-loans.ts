@@ -215,10 +215,10 @@ export const personalLoans: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
-  // Match cc-debt caps — both verticals run per invocation, total ~56
-  // LLM calls per cycle stays under Vercel Hobby's 300s budget at ~8
-  // invocations/day via GitHub Actions cron.
-  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 1, fallbackToManual: true },
+  // Match cc-debt caps — sized for free-tier Gemini rate limits inside
+  // Vercel Hobby's 300s function budget. See cc-debt-resolution.ts for the
+  // throttle math. Raise after upgrading Gemini to paid or moving to Claude.
+  pipelineLimits: { classifyPerCycle: 3, scorePerCycle: 2 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };
