@@ -29,11 +29,13 @@ const COSTS = {
   'claude-opus-4-7':    { in: 15.00, out: 75.00 },
 } as Record<string, { in: number; out: number }>;
 
-// Free-tier rate limits per minute, per model. Conservative — leaves headroom.
-// If you upgrade to paid Gemini, bump these to 1000+.
+// Paid-tier rate limits per minute, per model. Set high enough that the
+// throttle is effectively a safety net — actual wall time is bounded by
+// per-call latency, not by waiting on the rate limit window.
+// If you ever downgrade Gemini back to free tier, drop these to 4 / 2.
 const RATE_LIMITS_RPM: Record<string, number> = {
-  'gemini-2.5-flash': 4,  // Google says 5; we use 4 for safety
-  'gemini-2.5-pro':   2,  // Google says 5 free, but Pro has lower tiers; very conservative
+  'gemini-2.5-flash': 1000, // Gemini paid Tier 1 = 1000 RPM
+  'gemini-2.5-pro':   300,  // Gemini paid Tier 1 = 360 RPM, leave headroom
   'claude-haiku-4-5-20251001':  50, // paid tier defaults; effectively no throttle for our volume
   'claude-sonnet-4-6': 50,
   'claude-opus-4-7':   50,

@@ -51,7 +51,7 @@ export function CronTriggerButton() {
         className="text-xs px-3 py-1.5 border rounded hover:bg-muted disabled:opacity-50 disabled:cursor-wait"
         title="Ingest, classify, score, and angle for all verticals"
       >
-        {isPending ? 'Running… (up to 5 min)' : 'Run cron now'}
+        {isPending ? 'Running… (~3 min)' : 'Run cron now'}
       </button>
       {!isPending && result && (
         <span className="text-xs text-muted-foreground">

@@ -215,10 +215,9 @@ export const personalLoans: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 1, fallbackToManual: true },
-  // Match cc-debt caps — sized for free-tier Gemini rate limits inside
-  // Vercel Hobby's 300s function budget. See cc-debt-resolution.ts for the
-  // throttle math. Raise after upgrading Gemini to paid or moving to Claude.
-  pipelineLimits: { classifyPerCycle: 3, scorePerCycle: 2 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
+  // Match cc-debt caps — sized for paid Gemini inside Vercel Hobby's 300s
+  // budget. See cc-debt-resolution.ts for the per-cycle math.
+  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };
