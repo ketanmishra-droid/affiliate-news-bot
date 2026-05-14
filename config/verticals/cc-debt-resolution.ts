@@ -236,13 +236,16 @@ export const ccDebtResolution: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
-  // Caps sized for paid Gemini (1000 RPM flash, 300 RPM pro) on Vercel
-  // Hobby 300s function budget. Both verticals per invocation:
-  //   2×15 classify + 2×10 score = 50 flash calls × ~3s ≈ 150s
-  //   2×3 angle = 6 pro calls × ~10s ≈ 60s
-  //   Total wall time ~210s, comfortable margin under 300s.
-  // Backlog drains across cycles via newest-first ordering.
-  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 2, fallbackToManual: true },
+  // Caps tuned after 504 timeouts at 15/10/3 — real per-call latency on
+  // Gemini paid is higher than my initial 3-5s estimate (closer to 6-10s
+  // for flash, 15-25s for pro). Now at 8/4/2 per vertical:
+  //   2×8 classify  = 16 flash × ~7s ≈ 110s
+  //   2×4 score     = 8  flash × ~9s ≈ 75s
+  //   2×2 angle     = 4  pro   × ~20s ≈ 80s
+  //   + ingest/overhead ~30s
+  //   total ~295s — still tight. Watch the timing logs after this lands.
+  // Per-stage and per-call timing is logged in src/lib/pipeline/index.ts.
+  pipelineLimits: { classifyPerCycle: 8, scorePerCycle: 4 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };

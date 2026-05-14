@@ -204,6 +204,7 @@ export async function runPipeline(vertical: VerticalConfig) {
       .where(and(eq(stories.vertical, vertical.id), isNull(stories.classifyVersion)))
   )[0]?.c ?? 0;
 
+  const stageStart = { classify: Date.now(), score: 0, angle: 0 };
   console.log(`\n[pipeline] classifying ${toClassify.length} stories (cap=${classifyCap}, backlog=${totalUnclassified})`);
   let classifyOk = 0;
   let classifyFail = 0;
@@ -211,10 +212,14 @@ export async function runPipeline(vertical: VerticalConfig) {
     const s = toClassify[i];
     const truncated = s.headline.length > 70 ? s.headline.slice(0, 67) + '...' : s.headline;
     process.stdout.write(`  [${i + 1}/${toClassify.length}] ${truncated} → `);
+    const t0 = Date.now();
     const cat = await classifyStory(s.id, vertical);
-    if (cat) { console.log(cat); classifyOk++; } else if (cat === null) { console.log('rejected'); classifyOk++; } else { classifyFail++; }
+    const ms = Date.now() - t0;
+    if (cat) { console.log(`${cat} ${ms}ms`); classifyOk++; }
+    else if (cat === null) { console.log(`rejected ${ms}ms`); classifyOk++; }
+    else { console.log(`failed ${ms}ms`); classifyFail++; }
   }
-  console.log(`  classify: ${classifyOk} ok, ${classifyFail} failed`);
+  console.log(`  classify: ${classifyOk} ok, ${classifyFail} failed, stage took ${Date.now() - stageStart.classify}ms`);
 
   // SCORE — newest first, capped
   const toScore = await db
@@ -230,16 +235,20 @@ export async function runPipeline(vertical: VerticalConfig) {
     .orderBy(desc(stories.publishedAt), desc(stories.id))
     .limit(scoreCap);
 
+  stageStart.score = Date.now();
   console.log(`\n[pipeline] scoring ${toScore.length} stories (cap=${scoreCap})`);
   let scoreOk = 0;
   for (let i = 0; i < toScore.length; i++) {
     const s = toScore[i];
     const truncated = s.headline.length > 60 ? s.headline.slice(0, 57) + '...' : s.headline;
     process.stdout.write(`  [${i + 1}/${toScore.length}] ${truncated} → `);
+    const t0 = Date.now();
     const sc = await scoreStory(s.id, vertical);
-    if (sc) { console.log(`E${sc.emo}/V${sc.viral}/R${sc.relevance}`); scoreOk++; }
+    const ms = Date.now() - t0;
+    if (sc) { console.log(`E${sc.emo}/V${sc.viral}/R${sc.relevance} ${ms}ms`); scoreOk++; }
+    else { console.log(`failed ${ms}ms`); }
   }
-  console.log(`  score: ${scoreOk} ok`);
+  console.log(`  score: ${scoreOk} ok, stage took ${Date.now() - stageStart.score}ms`);
 
   // ANGLE — top N
   const n = vertical.angleGenStrategy.n;
@@ -256,16 +265,19 @@ export async function runPipeline(vertical: VerticalConfig) {
     .orderBy(desc(sql`COALESCE(${stories.emo},0)+COALESCE(${stories.viral},0)+COALESCE(${stories.relevance},0)`))
     .limit(n);
 
+  stageStart.angle = Date.now();
   console.log(`\n[pipeline] angle-gen for top ${candidates.length} stories`);
   let angleOk = 0;
   for (let i = 0; i < candidates.length; i++) {
     const c = candidates[i];
     const truncated = c.headline.length > 60 ? c.headline.slice(0, 57) + '...' : c.headline;
     process.stdout.write(`  [${i + 1}/${candidates.length}] ${truncated} → `);
+    const t0 = Date.now();
     const ok = await angleStory(c.id, vertical);
-    console.log(ok ? '✓' : '✗');
+    const ms = Date.now() - t0;
+    console.log(`${ok ? '✓' : '✗'} ${ms}ms`);
     if (ok) angleOk++;
   }
-  console.log(`  angle: ${angleOk} ok`);
+  console.log(`  angle: ${angleOk} ok, stage took ${Date.now() - stageStart.angle}ms`);
   console.log(`\n[pipeline] done`);
 }

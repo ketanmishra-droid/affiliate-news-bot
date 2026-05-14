@@ -215,9 +215,8 @@ export const personalLoans: VerticalConfig = {
   ],
 
   ingestCadenceMinutes: 120,
-  angleGenStrategy: { mode: 'top-n-per-cycle', n: 3, fallbackToManual: true },
-  // Match cc-debt caps — sized for paid Gemini inside Vercel Hobby's 300s
-  // budget. See cc-debt-resolution.ts for the per-cycle math.
-  pipelineLimits: { classifyPerCycle: 15, scorePerCycle: 10 },
+  angleGenStrategy: { mode: 'top-n-per-cycle', n: 2, fallbackToManual: true },
+  // Match cc-debt caps. See cc-debt-resolution.ts for the budget math.
+  pipelineLimits: { classifyPerCycle: 8, scorePerCycle: 4 },
   promptVersion: { classify: 'v1', score: 'v1', angle: 'v1' },
 };
